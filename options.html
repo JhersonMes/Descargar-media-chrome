@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Media Grabber · Configuración</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  main { max-width: 520px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  section { margin-bottom: 28px; }
+  h2 { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row label { flex: 1; }
+  .row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  select, input[type=text], input[type=number] { font: inherit; color: var(--text); background: var(--chip); border: 0; border-radius: 8px; padding: 7px 10px; }
+  input[type=text] { width: 180px; }
+  input[type=number] { width: 90px; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+  #saved { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+           padding: 6px 14px; border-radius: 99px; font-size: 12px; opacity: 0; transition: opacity .2s; }
+  #saved.show { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Configuración</h1>
+  <p class="sub">Los cambios se guardan automáticamente.</p>
+
+  <section>
+    <h2>Calidad</h2>
+    <div class="row">
+      <label for="quality">Calidad preferida<small>Para streams con varias calidades (HLS). Puedes cambiarla en cada video.</small></label>
+      <select id="quality">
+        <option value="highest">Máxima</option>
+        <option value="1080">1080p</option>
+        <option value="720">720p</option>
+        <option value="480">480p</option>
+        <option value="360">360p</option>
+        <option value="lowest">Mínima</option>
+      </select>
+    </div>
+  </section>
+
+  <section>
+    <h2>Formatos a detectar</h2>
+    <div class="row"><label for="t-video">Video<small>MP4, WebM, MOV, MKV…</small></label><input type="checkbox" id="t-video"></div>
+    <div class="row"><label for="t-audio">Audio<small>MP3, M4A, OGG, WAV, FLAC…</small></label><input type="checkbox" id="t-audio"></div>
+    <div class="row"><label for="t-stream">Streams HLS<small>.m3u8 — se unen los segmentos en un archivo .ts / .mp4</small></label><input type="checkbox" id="t-stream"></div>
+    <div class="row">
+      <label for="minSizeKB">Tamaño mínimo (KB)<small>Oculta archivos pequeños como anuncios o previews</small></label>
+      <input type="number" id="minSizeKB" min="0" step="50">
+    </div>
+  </section>
+
+  <section>
+    <h2>Guardado</h2>
+    <div class="row">
+      <label for="naming">Nombre del archivo</label>
+      <select id="naming">
+        <option value="title">Título de la página</option>
+        <option value="original">Nombre original</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="subfolder">Subcarpeta<small>Dentro de tu carpeta de Descargas. Vacío = raíz</small></label>
+      <input type="text" id="subfolder" placeholder="Media">
+    </div>
+    <div class="row"><label for="saveAs">Preguntar dónde guardar cada archivo</label><input type="checkbox" id="saveAs"></div>
+  </section>
+
+  <section>
+    <h2>Avanzado</h2>
+    <div class="row">
+      <label for="concurrency">Segmentos en paralelo<small>Más rápido, pero algunos servidores bloquean demasiadas conexiones</small></label>
+      <input type="number" id="concurrency" min="1" max="16">
+    </div>
+  </section>
+</main>
+<div id="saved">Guardado</div>
+<script type="module" src="options.js"></script>
+</body>
+</html>

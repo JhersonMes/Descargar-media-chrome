@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Media Grabber</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  body { width: 380px; }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 14px; font-weight: 600; margin: 0; flex: 1; }
+  header .count { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  #list { max-height: 440px; overflow-y: auto; }
+  .empty { padding: 36px 24px; text-align: center; color: var(--muted); line-height: 1.5; }
+  .empty b { display: block; color: var(--text); font-weight: 500; margin-bottom: 4px; }
+  .item { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .item:hover { background: var(--hover); }
+  .thumb { width: 44px; height: 30px; flex: none; border-radius: 5px; background: var(--chip) center/cover; display: grid; place-items: center;
+           font-size: 9px; font-weight: 700; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+  .thumb.hls { color: var(--accent); }
+  .info { flex: 1; min-width: 0; }
+  .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .meta { color: var(--muted); font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta.err { color: var(--danger); }
+  select { font: inherit; font-size: 11px; color: var(--text); background: var(--chip); border: 0; border-radius: 6px; padding: 4px 6px; max-width: 80px; }
+  .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--accent); transition: width .2s; }
+  .item.done .bar { background: var(--ok); }
+  footer { display: flex; justify-content: space-between; padding: 8px 14px; }
+  footer button { font-size: 11px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px; }
+  footer button:hover { color: var(--text); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Media<span class="count" id="count"></span></h1>
+    <button class="icon" id="settings" title="Configuración">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+  <div id="list"></div>
+  <footer>
+    <button id="clear">Limpiar lista</button>
+    <button id="reload">Recargar página</button>
+  </footer>
+
+  <template id="tpl">
+    <div class="item">
+      <div class="thumb"></div>
+      <div class="info"><div class="name"></div><div class="meta"></div></div>
+      <button class="icon copy" title="Copiar enlace">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+      </button>
+      <button class="icon dl primary" title="Descargar">
+        <svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>
+      </button>
+      <div class="bar"></div>
+    </div>
+  </template>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
