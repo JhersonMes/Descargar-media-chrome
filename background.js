@@ -1,4 +1,4 @@
-import { getSettings, classify, filterItems, sanitize, fileNameFromUrl, urlExt } from './shared.js';
+import { getSettings, classify, filterItems, sanitize, fileNameFromUrl, urlExt, NATIVE_HOST } from './shared.js';
 
 const MAX_ITEMS = 300;
 const media = new Map();        // tabId -> [items]
@@ -96,6 +96,9 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
     case 'download':
       startDownload(msg).then(send, e => send({ error: e.message }));
       return true;
+    case 'ytdlp-download':
+      ytdlpDownload(msg).then(send);
+      return true;
     case 'job-progress':
       setJob(msg.jobId, { done: msg.done, total: msg.total });
       break;
@@ -173,6 +176,37 @@ async function finishHls({ jobId, files }) {
     else revoke(f.blobUrl);
   }
   setJob(jobId, { state: 'done' });
+}
+
+// yt-dlp corre en el complemento nativo; el puerto abierto mantiene vivo el service worker.
+async function ytdlpDownload({ tabId, itemId, url, quality }) {
+  await ready;
+  settings = await getSettings();
+  const jobId = crypto.randomUUID();
+  setJob(jobId, { tabId, itemId, state: 'running', done: 0, total: 100, text: 'Iniciando yt-dlp…' });
+  const port = chrome.runtime.connectNative(NATIVE_HOST);
+  port.onMessage.addListener(m => {
+    if (m.type === 'progress') {
+      setJob(jobId, { done: m.percent, text: `Descargando… ${m.percent}%${m.speed ? ' · ' + m.speed : ''}` });
+    } else if (m.type === 'processing') {
+      setJob(jobId, { text: 'Procesando…' });
+    } else if (m.type === 'done') {
+      setJob(jobId, { state: 'done', done: 100, file: m.file });
+    } else if (m.type === 'error') {
+      setJob(jobId, { state: 'error', error: m.error });
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    if (jobs[jobId]?.state === 'running') {
+      setJob(jobId, { state: 'error', error: chrome.runtime.lastError?.message || 'El complemento se cerró' });
+    }
+  });
+  port.postMessage({
+    cmd: 'download', url, quality,
+    format: quality === 'audio' ? settings.ytAudio : settings.ytFormat,
+    subfolder: settings.subfolder,
+  });
+  return { ok: true, jobId };
 }
 
 chrome.downloads.onChanged.addListener(d => {

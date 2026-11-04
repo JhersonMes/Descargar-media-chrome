@@ -21,13 +21,25 @@ Extensión de Chrome (Manifest V3) que detecta video y audio en cualquier web y 
 - Streams HLS → se elige la calidad, se bajan todos los segmentos (descifra AES-128) y se unen en un archivo `.ts` (o `.mp4` si el stream es fMP4). Los `.ts` se abren con VLC o se convierten sin pérdida con `ffmpeg -i video.ts -c copy video.mp4`.
 - Se envía el `Referer` de la página, que muchos servidores exigen.
 
+## YouTube y otros sitios (yt-dlp)
+
+YouTube, TikTok, Instagram, X, Vimeo, Twitch… no exponen un archivo descargable, así que la extensión usa [yt-dlp](https://github.com/yt-dlp/yt-dlp) instalado en tu PC.
+
+1. Doble clic en `native-host\install.bat` (registra el complemento; si faltan yt-dlp o ffmpeg ofrece instalarlos con winget).
+2. Reinicia Chrome.
+3. En un video de esos sitios, el popup muestra una tarjeta **YT-DLP** con las calidades y "Solo audio". En cualquier otro sitio usa **Buscar con yt-dlp**.
+
+Se guarda en tu carpeta de Descargas (más la subcarpeta configurada). Sin ffmpeg solo se pueden bajar calidades que ya traen audio (en YouTube, normalmente 360p).
+Para quitarlo: `powershell -File native-host\install.ps1 -Uninstall`.
+
 ## Configuración
 
 Icono de engranaje en el popup: calidad preferida, formatos a detectar, tamaño mínimo, nombre del archivo, subcarpeta, preguntar dónde guardar y segmentos en paralelo.
 
 ## Limitaciones
 
-- **DRM** (Netflix, Disney+, Spotify…) y **YouTube** no funcionan: el contenido está cifrado o se entrega en fragmentos propietarios.
+- **DRM** (Netflix, Disney+, Spotify…) no funciona: el contenido está cifrado.
+- **YouTube** solo funciona con el complemento yt-dlp. Si YouTube cambia algo, actualiza con `winget upgrade yt-dlp.yt-dlp`.
 - **DASH** (`.mpd`) no está soportado.
 - Si un stream trae el audio en una pista aparte, se guardan dos archivos (video y `(audio)`).
 - Los streams HLS se unen en memoria: videos de varios GB necesitan RAM suficiente.

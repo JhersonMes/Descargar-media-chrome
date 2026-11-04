@@ -1,10 +1,13 @@
-import { getSettings, filterItems, formatBytes, fileNameFromUrl } from './shared.js';
+import { getSettings, filterItems, formatBytes, fileNameFromUrl, isYtdlpSite, NATIVE_HOST } from './shared.js';
 import { parseMaster, parseMedia, pickVariant } from './hls.js';
 
 const $ = s => document.querySelector(s);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const settings = await getSettings();
 const cards = new Map(); // itemId -> elemento
+const ytCards = new Map();
+
+const updateEmpty = () => { $('#empty').hidden = cards.size > 0 || ytCards.size > 0; };
 
 $('#settings').onclick = () => chrome.runtime.openOptionsPage();
 $('#reload').onclick = () => { chrome.tabs.reload(tab.id); window.close(); };
@@ -45,10 +48,7 @@ function render(items) {
   list.replaceChildren();
   cards.clear();
   $('#count').textContent = items.length ? ` · ${items.length}` : '';
-  if (!items.length) {
-    list.innerHTML = '<div class="empty"><b>No se encontró media</b>Reproduce el video en la página para que se detecte, o recárgala.</div>';
-    return;
-  }
+  updateEmpty();
   for (const item of items) {
     const el = $('#tpl').content.firstElementChild.cloneNode(true);
     const thumb = el.querySelector('.thumb');
@@ -94,7 +94,79 @@ function render(items) {
     cards.set(item.id, el);
     list.append(el);
   }
+  updateEmpty();
 }
+
+// ---------- yt-dlp (YouTube y otros sitios que no exponen el archivo) ----------
+
+async function ytdlpLookup() {
+  if (!/^https?:/.test(tab.url || '')) return;
+  const itemId = 'ytdlp:' + tab.url;
+  if (ytCards.has(itemId)) return;
+  const el = $('#tpl').content.firstElementChild.cloneNode(true);
+  el.querySelector('.thumb').textContent = 'YT-DLP';
+  el.querySelector('.name').textContent = tab.title || tab.url;
+  setStatus(el, 'Consultando yt-dlp…');
+  el.querySelector('.copy').remove();
+  const btn = el.querySelector('.dl');
+  btn.disabled = true;
+  ytCards.set(itemId, el);
+  $('#ytdlp').append(el);
+  updateEmpty();
+
+  // La consulta tarda unos segundos: se guarda por URL durante la sesión.
+  const cacheKey = 'ytinfo_' + tab.url;
+  let info = (await chrome.storage.session.get(cacheKey))[cacheKey];
+  if (!info) {
+    try {
+      info = await chrome.runtime.sendNativeMessage(NATIVE_HOST, { cmd: 'info', url: tab.url });
+    } catch (e) {
+      info = { ok: false, missing: /not found|forbidden/i.test(e.message), error: e.message };
+    }
+    if (info.ok) chrome.storage.session.set({ [cacheKey]: info });
+  }
+
+  const meta = el.querySelector('.meta');
+  if (!info.ok) {
+    if (info.missing) {
+      meta.textContent = 'Falta el complemento yt-dlp. ';
+      const a = document.createElement('a');
+      a.textContent = 'Cómo instalarlo';
+      a.onclick = () => chrome.runtime.openOptionsPage();
+      meta.append(a);
+    } else {
+      setStatus(el, 'yt-dlp: ' + info.error, true);
+      el.querySelector('.meta').title = info.error;
+    }
+    return;
+  }
+
+  const thumb = el.querySelector('.thumb');
+  if (info.thumbnail) { thumb.style.backgroundImage = `url(${JSON.stringify(info.thumbnail)})`; thumb.textContent = ''; }
+  el.querySelector('.name').textContent = info.title || tab.title;
+  el.querySelector('.name').title = info.title || '';
+  const parts = [info.site, info.duration && duration(info.duration), !info.ffmpeg && 'sin ffmpeg: calidad limitada'];
+  meta.textContent = parts.filter(Boolean).join(' · ');
+
+  const select = document.createElement('select');
+  const heights = info.heights || [];
+  heights.forEach(h => select.add(new Option(`${h}p`, h)));
+  select.add(new Option(`Audio (${settings.ytAudio})`, 'audio'));
+  const target = +settings.quality;
+  select.value = settings.quality === 'lowest' ? String(heights.at(-1) ?? 'audio')
+    : target ? String(heights.find(h => h <= target) ?? heights.at(-1) ?? 'audio')
+    : String(heights[0] ?? 'audio');
+  el.querySelector('.info').after(select);
+
+  btn.disabled = false;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    await chrome.runtime.sendMessage({ type: 'ytdlp-download', tabId: tab.id, itemId, url: tab.url, quality: select.value });
+  };
+  applyJobs((await chrome.storage.session.get('jobs')).jobs || {});
+}
+
+$('#yt-search').onclick = ytdlpLookup;
 
 function flash(btn) {
   const old = btn.innerHTML;
@@ -110,7 +182,7 @@ function setStatus(el, text, error = false) {
 
 function applyJobs(jobs) {
   for (const job of Object.values(jobs)) {
-    const el = job.tabId === tab.id && cards.get(job.itemId);
+    const el = job.tabId === tab.id && (cards.get(job.itemId) || ytCards.get(job.itemId));
     if (!el) continue;
     const bar = el.querySelector('.bar');
     const btn = el.querySelector('.dl');
@@ -118,12 +190,12 @@ function applyJobs(jobs) {
     if (job.state === 'running') {
       btn.disabled = true;
       bar.style.width = pct + '%';
-      setStatus(el, job.total ? `Descargando segmentos… ${pct}%` : 'Preparando…');
+      setStatus(el, job.text || (job.total ? `Descargando segmentos… ${pct}%` : 'Preparando…'));
     } else if (job.state === 'done') {
       btn.disabled = false;
       el.classList.add('done');
       bar.style.width = '100%';
-      setStatus(el, 'Guardado en Descargas');
+      setStatus(el, job.file ? 'Guardado: ' + job.file.split(/[\\/]/).pop() : 'Guardado en Descargas');
     } else if (job.state === 'error') {
       btn.disabled = false;
       bar.style.width = '0';
@@ -136,6 +208,7 @@ const raw = (await chrome.runtime.sendMessage({ type: 'get-media', tabId: tab.id
 const items = await inspectHls(filterItems(raw, settings).sort((a, b) =>
   (b.kind === 'hls') - (a.kind === 'hls') || (b.size || 0) - (a.size || 0)));
 render(items);
+if (isYtdlpSite(tab.url)) ytdlpLookup();
 
 const { jobs = {} } = await chrome.storage.session.get('jobs');
 applyJobs(jobs);

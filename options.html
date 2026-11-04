@@ -70,6 +70,32 @@
   </section>
 
   <section>
+    <h2>yt-dlp (YouTube y +1000 sitios)</h2>
+    <div class="row">
+      <label>Estado<small id="yt-status">Comprobando…</small></label>
+    </div>
+    <div class="row" id="yt-help" hidden>
+      <label>Instalar el complemento<small>Abre la carpeta <code>native-host</code> de la extensión, haz doble clic en <b>install.bat</b> y reinicia Chrome.</small></label>
+    </div>
+    <div class="row">
+      <label for="ytFormat">Formato de video<small>MP4 es el más compatible. Requiere ffmpeg para calidades HD.</small></label>
+      <select id="ytFormat">
+        <option value="mp4">MP4</option>
+        <option value="mkv">MKV</option>
+        <option value="webm">WebM</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="ytAudio">Formato de "Solo audio"<small>Convertir requiere ffmpeg</small></label>
+      <select id="ytAudio">
+        <option value="mp3">MP3</option>
+        <option value="m4a">M4A</option>
+        <option value="opus">Opus</option>
+      </select>
+    </div>
+  </section>
+
+  <section>
     <h2>Avanzado</h2>
     <div class="row">
       <label for="concurrency">Segmentos en paralelo<small>Más rápido, pero algunos servidores bloquean demasiadas conexiones</small></label>

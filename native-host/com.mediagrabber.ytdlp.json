@@ -1,0 +1,9 @@
+{
+    "path":  "host.bat",
+    "description":  "Media Grabber - descargas con yt-dlp",
+    "name":  "com.mediagrabber.ytdlp",
+    "allowed_origins":  [
+                            "chrome-extension://mhkijggafmdakenchgfocllbonpgbcac/"
+                        ],
+    "type":  "stdio"
+}

@@ -3,7 +3,8 @@
   "name": "Media Grabber",
   "version": "1.0.0",
   "description": "Detecta y descarga video y audio de cualquier web. Sin límites de descargas.",
-  "permissions": ["webRequest", "downloads", "storage", "tabs", "offscreen", "declarativeNetRequest"],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArnOz70XRB4V1Gb77RfAq5HWz5DhZJD7j/CLs2tzU/tetXSslLdfDJKOxR5WcSMotz9W236EYw/l7GCPodVGGVua7czutdYZ41+z8kG6LNUHEzA/MzA+/8TQVzxA7eM2m0kyLs5SUG4CuyrdXVguU7xw+5rvO6iTK3OSVobP0V7ie8epK6FyoTnLu+oySbtROaBIeZEGLzweRHnMvw9YmdhOThHTKVQt34J5EEK8EXQt+/Gzxa42pi7FvyeDlnEIsSwv9MIszfp8KR0uFZj8t/czakikzARNAa1uljsC1mOCIksmXNtDf0O0Mt07/1vllGOG63JtRyhPmt7NjNQZgQwIDAQAB",
+  "permissions": ["webRequest", "downloads", "storage", "tabs", "offscreen", "declarativeNetRequest", "nativeMessaging"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {

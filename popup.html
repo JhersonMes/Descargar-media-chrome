@@ -22,6 +22,9 @@
   .meta { color: var(--muted); font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta.err { color: var(--danger); }
   select { font: inherit; font-size: 11px; color: var(--text); background: var(--chip); border: 0; border-radius: 6px; padding: 4px 6px; max-width: 80px; }
+  #ytdlp .item { background: var(--hover); }
+  #ytdlp .thumb { width: 64px; height: 36px; }
+  .meta a { color: var(--accent); cursor: pointer; }
   .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--accent); transition: width .2s; }
   .item.done .bar { background: var(--ok); }
   footer { display: flex; justify-content: space-between; padding: 8px 14px; }
@@ -36,9 +39,12 @@
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
   </header>
+  <div id="ytdlp"></div>
   <div id="list"></div>
+  <div class="empty" id="empty" hidden><b>No se encontró media</b>Reproduce el video en la página para que se detecte, recárgala o búscalo con yt-dlp.</div>
   <footer>
     <button id="clear">Limpiar lista</button>
+    <button id="yt-search">Buscar con yt-dlp</button>
     <button id="reload">Recargar página</button>
   </footer>
 

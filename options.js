@@ -1,7 +1,17 @@
-import { getSettings, DEFAULTS } from './shared.js';
+import { getSettings, DEFAULTS, NATIVE_HOST } from './shared.js';
 
 const $ = id => document.getElementById(id);
 const s = await getSettings();
+
+$('ytFormat').value = s.ytFormat;
+$('ytAudio').value = s.ytAudio;
+chrome.runtime.sendNativeMessage(NATIVE_HOST, { cmd: 'ping' }).then(r => {
+  if (!r.ok) throw new Error(r.error);
+  $('yt-status').textContent = `yt-dlp ${r.version} · ffmpeg ${r.ffmpeg ? 'encontrado' : 'no encontrado (winget install Gyan.FFmpeg)'}`;
+}).catch(e => {
+  $('yt-status').textContent = /not found|forbidden/i.test(e.message) ? 'Complemento no instalado' : e.message;
+  $('yt-help').hidden = false;
+});
 
 $('quality').value = s.quality;
 $('naming').value = s.naming;
@@ -25,6 +35,8 @@ async function save() {
       minSizeKB: num('minSizeKB', 0, 1e6, DEFAULTS.minSizeKB),
       concurrency: num('concurrency', 1, 16, DEFAULTS.concurrency),
       saveAs: $('saveAs').checked,
+      ytFormat: $('ytFormat').value,
+      ytAudio: $('ytAudio').value,
       types: { video: $('t-video').checked, audio: $('t-audio').checked, stream: $('t-stream').checked },
     },
   });

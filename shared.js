@@ -8,7 +8,17 @@ export const DEFAULTS = {
   subfolder: '',             // subcarpeta dentro de Descargas
   naming: 'title',           // title | original
   concurrency: 6,            // segmentos HLS en paralelo
+  ytFormat: 'mp4',           // contenedor de video con yt-dlp: mp4 | mkv | webm
+  ytAudio: 'mp3',            // formato de "Solo audio" con yt-dlp: mp3 | m4a | opus
 };
+
+export const NATIVE_HOST = 'com.mediagrabber.ytdlp';
+
+// Sitios donde se consulta yt-dlp automáticamente al abrir el popup (en el resto, con un botón).
+const YTDLP_SITES = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|twitter\.com|x\.com|instagram\.com|facebook\.com|twitch\.tv|dailymotion\.com|reddit\.com|soundcloud\.com|bilibili\.com|bsky\.app)$/;
+export function isYtdlpSite(url) {
+  try { return YTDLP_SITES.test(new URL(url).hostname); } catch { return false; }
+}
 
 export async function getSettings() {
   const { settings = {} } = await chrome.storage.sync.get('settings');
