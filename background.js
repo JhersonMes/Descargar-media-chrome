@@ -167,15 +167,37 @@ async function startDownload({ tabId, item, variant }) {
 async function finishHls({ jobId, files }) {
   await ready;
   const job = jobs[jobId];
+  let pending = 0;
   for (const f of files) {
     const id = await chrome.downloads.download({
       url: f.blobUrl, filename: buildPath((job?.base || 'stream') + f.suffix, f.ext),
       saveAs: settings.saveAs, conflictAction: 'uniquify',
     }).catch(() => null);
-    if (id) blobByDownload.set(id, f.blobUrl);
-    else revoke(f.blobUrl);
+    if (!id) { revoke(f.blobUrl); continue; }
+    const remuxExt = settings.remuxTs && f.ext === 'ts' ? (f.suffix ? 'm4a' : 'mp4') : null;
+    blobByDownload.set(id, { blobUrl: f.blobUrl, jobId, remuxExt });
+    pending++;
   }
-  setJob(jobId, { state: 'done' });
+  setJob(jobId, pending ? { pending, text: 'Guardando…' } : { state: 'error', error: 'No se pudo guardar el archivo' });
+}
+
+// Al terminar de guardarse un .ts, el complemento lo pasa a .mp4 con ffmpeg (sin recodificar).
+async function afterSaved(downloadId, { jobId, remuxExt }) {
+  let file;
+  if (remuxExt) {
+    const [d] = await chrome.downloads.search({ id: downloadId });
+    setJob(jobId, { text: 'Convirtiendo a MP4…' });
+    const res = await chrome.runtime.sendNativeMessage(NATIVE_HOST, { cmd: 'remux', path: d.filename, ext: remuxExt })
+      .catch(e => ({ ok: false, error: e.message }));
+    if (res.ok) {
+      file = res.file;
+      chrome.downloads.erase({ id: downloadId }); // la entrada .ts ya no existe
+    } else {
+      file = d.filename; // sin complemento/ffmpeg se queda como .ts
+    }
+  }
+  const pending = (jobs[jobId]?.pending || 1) - 1;
+  setJob(jobId, pending ? { pending, file } : { state: 'done', pending, file: file || jobs[jobId]?.file });
 }
 
 // yt-dlp corre en el complemento nativo; el puerto abierto mantiene vivo el service worker.
@@ -212,8 +234,11 @@ async function ytdlpDownload({ tabId, itemId, url, quality }) {
 chrome.downloads.onChanged.addListener(d => {
   const state = d.state?.current;
   if (!blobByDownload.has(d.id) || (state !== 'complete' && state !== 'interrupted')) return;
-  revoke(blobByDownload.get(d.id));
+  const entry = blobByDownload.get(d.id);
+  revoke(entry.blobUrl);
   blobByDownload.delete(d.id);
+  if (state === 'complete') afterSaved(d.id, entry);
+  else setJob(entry.jobId, { state: 'error', error: 'Descarga cancelada' });
 });
 
 function revoke(url) {

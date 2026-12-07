@@ -10,6 +10,7 @@ export const DEFAULTS = {
   concurrency: 6,            // segmentos HLS en paralelo
   ytFormat: 'mp4',           // contenedor de video con yt-dlp: mp4 | mkv | webm
   ytAudio: 'mp3',            // formato de "Solo audio" con yt-dlp: mp3 | m4a | opus
+  remuxTs: true,             // convertir los .ts de HLS a .mp4 con ffmpeg (complemento)
 };
 
 export const NATIVE_HOST = 'com.mediagrabber.ytdlp';
@@ -73,7 +74,8 @@ export function sanitize(name) {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^\.+|\.+$/g, '')
-    .slice(0, 120) || 'media';
+    .slice(0, 150)
+    .replace(/[\s,.;:-]+$/, '') || 'media';
 }
 
 export function fileNameFromUrl(url) {

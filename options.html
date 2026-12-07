@@ -47,6 +47,7 @@
     <div class="row"><label for="t-video">Video<small>MP4, WebM, MOV, MKV…</small></label><input type="checkbox" id="t-video"></div>
     <div class="row"><label for="t-audio">Audio<small>MP3, M4A, OGG, WAV, FLAC…</small></label><input type="checkbox" id="t-audio"></div>
     <div class="row"><label for="t-stream">Streams HLS<small>.m3u8 — se unen los segmentos en un archivo .ts / .mp4</small></label><input type="checkbox" id="t-stream"></div>
+    <div class="row"><label for="remuxTs">Convertir streams a MP4<small>Pasa el .ts a .mp4 sin perder calidad. Requiere el complemento yt-dlp con ffmpeg.</small></label><input type="checkbox" id="remuxTs"></div>
     <div class="row">
       <label for="minSizeKB">Tamaño mínimo (KB)<small>Oculta archivos pequeños como anuncios o previews</small></label>
       <input type="number" id="minSizeKB" min="0" step="50">

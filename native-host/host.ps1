@@ -88,6 +88,28 @@ $msg = Read-Msg
 if (-not $msg) { exit 0 }
 
 try {
+  if ($msg.cmd -eq 'remux') {
+    # Cambia el contenedor .ts -> .mp4/.m4a sin recodificar y borra el original.
+    if (-not $ffmpeg) { throw 'ffmpeg no está instalado. Ejecuta: winget install Gyan.FFmpeg' }
+    $src = [string]$msg.path
+    $dir = Split-Path $src
+    $name = [IO.Path]::GetFileNameWithoutExtension($src)
+    $out = Join-Path $dir "$name.$($msg.ext)"
+    $i = 1
+    while (Test-Path -LiteralPath $out) { $out = Join-Path $dir "$name ($i).$($msg.ext)"; $i++ }
+    $p = Start-Tool $ffmpeg @('-hide_banner', '-loglevel', 'error', '-i', $src, '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', $out)
+    $errTask = $p.StandardError.ReadToEndAsync()
+    $p.StandardOutput.ReadToEnd() | Out-Null
+    $p.WaitForExit()
+    if ($p.ExitCode -ne 0) {
+      Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+      throw (Get-ErrorText $errTask.Result)
+    }
+    Remove-Item -LiteralPath $src -Force
+    Send-Msg @{ ok = $true; file = $out }
+    exit 0
+  }
+
   if (-not $ytdlp) { throw 'yt-dlp no está instalado. Ejecuta: winget install yt-dlp.yt-dlp' }
 
   switch ($msg.cmd) {

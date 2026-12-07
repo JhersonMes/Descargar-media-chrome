@@ -58,7 +58,9 @@ function render(items) {
 
     let host = '';
     try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch {}
-    el.querySelector('.name').textContent = fileNameFromUrl(item.url) || host || item.url;
+    // Las playlists se llaman "playlist", "index", "master"…: mejor el título de la página.
+    el.querySelector('.name').textContent =
+      (item.kind === 'hls' && tab.title) || fileNameFromUrl(item.url) || host || item.url;
     el.querySelector('.name').title = item.url;
 
     const meta = [item.kind === 'audio' ? 'Audio' : item.kind === 'hls' ? 'Stream' : 'Video'];

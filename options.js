@@ -5,6 +5,7 @@ const s = await getSettings();
 
 $('ytFormat').value = s.ytFormat;
 $('ytAudio').value = s.ytAudio;
+$('remuxTs').checked = s.remuxTs;
 chrome.runtime.sendNativeMessage(NATIVE_HOST, { cmd: 'ping' }).then(r => {
   if (!r.ok) throw new Error(r.error);
   $('yt-status').textContent = `yt-dlp ${r.version} · ffmpeg ${r.ffmpeg ? 'encontrado' : 'no encontrado (winget install Gyan.FFmpeg)'}`;
@@ -37,6 +38,7 @@ async function save() {
       saveAs: $('saveAs').checked,
       ytFormat: $('ytFormat').value,
       ytAudio: $('ytAudio').value,
+      remuxTs: $('remuxTs').checked,
       types: { video: $('t-video').checked, audio: $('t-audio').checked, stream: $('t-stream').checked },
     },
   });
